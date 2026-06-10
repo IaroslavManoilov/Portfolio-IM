@@ -79,7 +79,7 @@
 
         <div class="stats-grid">
           <div class="stat-card">
-            <strong>3</strong>
+            <strong>4</strong>
             <span>{{ text.statProjects }}</span>
           </div>
 
@@ -112,7 +112,7 @@
             @mouseleave="resetCardTilt"
           >
             <div class="project-media">
-              <img :src="assetPaths.osf" alt="OSF Store preview" />
+              <img src="/images/osf.png" alt="OSF Store website preview" />
             </div>
 
             <div class="project-content">
@@ -132,7 +132,7 @@
             @mouseleave="resetCardTilt"
           >
             <div class="project-media">
-              <img :src="assetPaths.coffee" alt="For-Love Coffee preview" />
+              <img src="/images/coffee.png" alt="For-Love Coffee website preview" />
             </div>
 
             <div class="project-content">
@@ -144,29 +144,36 @@
           </a>
 
           <article
+            v-for="project in videoProjects"
+            :key="project.id"
             class="project-card video-project-card"
             @mousemove="tiltCard"
             @mouseleave="resetCardTilt"
           >
-            <button class="video-project-button" type="button" @click="openVideo">
+            <button
+              class="video-project-button"
+              type="button"
+              @click="openVideo(project.src)"
+            >
               <div class="project-media video-media">
                 <video
-                  ref="previewVideo"
                   class="preview-video"
+                  :src="project.src"
                   muted
                   loop
                   playsinline
                   preload="metadata"
-                  :src="assetPaths.video"
+                  @mouseenter="playPreview"
+                  @mouseleave="stopPreview"
                 ></video>
 
                 <span class="play-button">▶</span>
               </div>
 
               <div class="project-content">
-                <span class="project-tag">{{ text.projectTypeThree }}</span>
-                <h3>{{ text.projectThreeTitle }}</h3>
-                <p>{{ text.projectThreeText }}</p>
+                <span class="project-tag">{{ project.tag }}</span>
+                <h3>{{ project.title }}</h3>
+                <p>{{ project.description }}</p>
                 <strong>{{ text.watchVideo }}</strong>
               </div>
             </button>
@@ -268,7 +275,7 @@
 
         <div class="about-card">
           <div class="about-photo">
-            <img :src="assetPaths.me" alt="Iaroslav Manoilov portrait" />
+            <img src="/images/me.png" alt="Iaroslav Manoilov portrait" />
           </div>
 
           <div class="about-content">
@@ -281,7 +288,7 @@
               <span>Frontend</span>
               <span>Nuxt</span>
               <span>Responsive Design</span>
-              <span>Video Editing</span>
+              <span>DaVinci Resolve</span>
             </div>
 
             <div
@@ -333,17 +340,12 @@
           :key="videoKey"
           ref="mainVideo"
           class="modal-video"
+          :src="activeVideoSrc"
           controls
+          autoplay
           playsinline
           preload="auto"
-          :src="assetPaths.video"
-          @error="handleVideoError"
-          @loadeddata="handleVideoLoaded"
         ></video>
-
-        <div v-if="videoError" class="video-error">
-          {{ text.videoError }}
-        </div>
       </div>
     </div>
 
@@ -365,23 +367,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
 const languages = ["en", "ru", "ro"];
 
-const assetPaths = {
-  osf: "/images/osf.png",
-  coffee: "/images/coffee.png",
-  me: "/images/me.png",
-  video: "/videos/boxing.mp4"
-};
-
 const currentLanguage = ref("en");
 const openedPhoneId = ref(null);
 const isVideoOpen = ref(false);
 const isScrolled = ref(false);
 const scrollProgress = ref(0);
 const videoKey = ref(0);
-const videoError = ref(false);
+const activeVideoSrc = ref("");
 
 const cursorGlow = ref(null);
-const previewVideo = ref(null);
 const mainVideo = ref(null);
 
 const translations = {
@@ -391,12 +385,12 @@ const translations = {
     navAbout: "About",
     navContact: "Contact",
 
-    available: "Available for freelance projects",
+    available: "Available for web and content projects",
     mainTitle: "Junior Frontend Developer<br>& Content Creator.",
     introTextOne:
-      "I create modern websites, clean interfaces and visual content for brands.",
+      "I create modern websites, clean interfaces, short videos and visual content for brands.",
     introTextTwo:
-      "I combine frontend development, design structure and video editing to build clear, useful and professional digital projects.",
+      "I combine frontend development, UI structure and video editing to build clear, useful and visually strong digital projects.",
 
     contactBtn: "Contact Me →",
     projectsBtn: "View Projects →",
@@ -409,19 +403,23 @@ const translations = {
     projectsLabel: "Portfolio",
     projectsTitle: "Selected Projects:",
     projectsDescription:
-      "A small selection of web and content projects focused on structure, presentation and clean user experience.",
+      "A mixed portfolio of website projects and video edits focused on structure, presentation, usability and visual quality.",
 
-    projectTypeOne: "E-commerce",
-    projectTypeTwo: "Café website",
-    projectTypeThree: "Video Editing",
+    projectTypeOne: "E-commerce Website",
+    projectTypeTwo: "Café Website",
+    projectTypeThree: "Sports Promo",
+    projectTypeFour: "Logo Animation",
 
     projectOneText:
-      "Modern clothing e-commerce concept with product cards, catalog flow and cart experience.",
+      "Modern clothing e-commerce concept with product cards, catalog flow, cart experience and responsive layout.",
     projectTwoText:
       "Warm café website concept with menu, product cards and cozy brand atmosphere.",
     projectThreeTitle: "Boxing Promo Video",
     projectThreeText:
-      "Dynamic sports video edited in DaVinci Resolve for social media presentation.",
+      "Dynamic sports video edited for rhythm, clean transitions and social media presentation.",
+    projectFourTitle: "Logo Motion Video",
+    projectFourText:
+      "Short logo animation created for a clean brand intro, opener and visual presentation.",
 
     openProject: "Open project →",
     watchVideo: "Watch video →",
@@ -436,7 +434,7 @@ const translations = {
       "Clean presentation websites for brands, cafés, services and small businesses.",
     serviceThreeTitle: "Video Editing",
     serviceThreeText:
-      "Short promo videos, reels and social media edits in DaVinci Resolve.",
+      "Short promo videos, reels, logo animations and social media edits in DaVinci Resolve.",
 
     skillsLabel: "Tools",
     skillsTitle: "Skills:",
@@ -444,21 +442,21 @@ const translations = {
       "Responsive structure, clean spacing and clear visual hierarchy.",
     skillThreeTitle: "Content",
     skillThreeText:
-      "DaVinci Resolve, short videos and social media visual presentation.",
+      "DaVinci Resolve, short videos, logo motion and social media visual presentation.",
 
     faqTitle: "Questions and Answers:",
     faqOneQuestion: "What projects do you create?",
     faqOneAnswer:
-      "I create e-commerce websites, landing pages, presentation websites and simple digital interfaces.",
+      "I create websites, landing pages, e-commerce interfaces, short videos and visual content for social media.",
     faqTwoQuestion: "What technologies do you use?",
     faqTwoAnswer:
       "I work with HTML, CSS, JavaScript, Vue, Nuxt, WordPress, GitHub and DaVinci Resolve.",
     faqThreeQuestion: "Do you also edit videos?",
     faqThreeAnswer:
-      "Yes. I edit short promo videos and social media content in DaVinci Resolve.",
+      "Yes. I edit promo videos, reels, logo animations and short social media content.",
     faqFourQuestion: "How can I contact you?",
     faqFourAnswer:
-      "You can open my phone number with the Contact Me button or send an email from the contact block.",
+      "You can use the Contact Me button to see my phone number or send me an email from the contact block.",
 
     aboutLabel: "Short intro",
     aboutTitle: "About:",
@@ -466,15 +464,12 @@ const translations = {
     aboutTextOne:
       "I’m a junior frontend developer and content creator from Moldova. I create clean, modern and responsive digital projects with attention to structure, usability and visual presentation.",
     aboutTextTwo:
-      "My focus is on e-commerce pages, landing pages, website interfaces and short video content. I like building projects that are simple to understand, pleasant to use and visually strong.",
+      "My focus is on websites, e-commerce pages, landing pages, short videos and brand content. I like building projects that are simple to understand, pleasant to use and visually strong.",
 
     contactLabel: "Contact",
     contactTitle: "Have a project in mind?<br>Let’s build it clearly.",
     contactText:
-      "Send me a message and we can discuss your website, landing page, e-commerce idea or video project.",
-
-    videoError:
-      "Video was found, but the browser cannot play it. Export it as MP4 H.264 with AAC audio."
+      "Send me a message and we can discuss your website, landing page, e-commerce idea or video project."
   },
 
   ru: {
@@ -483,12 +478,12 @@ const translations = {
     navAbout: "Обо мне",
     navContact: "Контакт",
 
-    available: "Открыт для freelance-проектов",
+    available: "Открыт для web и content проектов",
     mainTitle: "Junior Frontend Developer<br>& Content Creator.",
     introTextOne:
-      "Я создаю современные сайты, чистые интерфейсы и визуальный контент для брендов.",
+      "Я создаю современные сайты, чистые интерфейсы, короткие видео и визуальный контент для брендов.",
     introTextTwo:
-      "Я объединяю frontend-разработку, структуру дизайна и видеомонтаж, чтобы делать понятные и профессиональные digital-проекты.",
+      "Я объединяю frontend-разработку, структуру интерфейса и видеомонтаж, чтобы делать понятные и визуально сильные digital-проекты.",
 
     contactBtn: "Связаться →",
     projectsBtn: "Смотреть проекты →",
@@ -501,19 +496,23 @@ const translations = {
     projectsLabel: "Портфолио",
     projectsTitle: "Избранные проекты:",
     projectsDescription:
-      "Небольшая подборка web и content проектов с фокусом на структуру, подачу и удобный пользовательский опыт.",
+      "Смешанное портфолио из сайтов и видео с фокусом на структуру, подачу, удобство и визуальное качество.",
 
     projectTypeOne: "Интернет-магазин",
     projectTypeTwo: "Сайт кофейни",
-    projectTypeThree: "Видеомонтаж",
+    projectTypeThree: "Sports Promo",
+    projectTypeFour: "Анимация логотипа",
 
     projectOneText:
-      "Современный e-commerce концепт с карточками товаров, каталогом и корзиной.",
+      "Современный e-commerce концепт с карточками товаров, каталогом, корзиной и адаптивной структурой.",
     projectTwoText:
       "Тёплый сайт-концепт для кофейни с меню, карточками продуктов и уютной атмосферой бренда.",
     projectThreeTitle: "Boxing Promo Video",
     projectThreeText:
-      "Динамичное спортивное видео, смонтированное в DaVinci Resolve для социальных сетей.",
+      "Динамичное спортивное видео с акцентом на ритм, чистые переходы и подачу для социальных сетей.",
+    projectFourTitle: "Logo Motion Video",
+    projectFourText:
+      "Короткая анимация логотипа для брендового intro, открытия видео и визуальной подачи.",
 
     openProject: "Открыть проект →",
     watchVideo: "Смотреть видео →",
@@ -528,7 +527,7 @@ const translations = {
       "Чистые презентационные сайты для брендов, кофеен, услуг и малого бизнеса.",
     serviceThreeTitle: "Видеомонтаж",
     serviceThreeText:
-      "Короткие промо-видео, reels и контент для соцсетей в DaVinci Resolve.",
+      "Короткие промо-видео, reels, анимации логотипов и контент для соцсетей в DaVinci Resolve.",
 
     skillsLabel: "Инструменты",
     skillsTitle: "Навыки:",
@@ -536,21 +535,21 @@ const translations = {
       "Адаптивная структура, аккуратные отступы и понятная визуальная иерархия.",
     skillThreeTitle: "Контент",
     skillThreeText:
-      "DaVinci Resolve, короткие видео и визуальная подача для соцсетей.",
+      "DaVinci Resolve, короткие видео, logo motion и визуальная подача для соцсетей.",
 
     faqTitle: "Вопросы и ответы:",
     faqOneQuestion: "Какие проекты ты создаёшь?",
     faqOneAnswer:
-      "Я создаю интернет-магазины, landing page, презентационные сайты и простые digital-интерфейсы.",
+      "Я создаю сайты, landing page, e-commerce интерфейсы, короткие видео и визуальный контент для соцсетей.",
     faqTwoQuestion: "Какие технологии ты используешь?",
     faqTwoAnswer:
       "Я работаю с HTML, CSS, JavaScript, Vue, Nuxt, WordPress, GitHub и DaVinci Resolve.",
     faqThreeQuestion: "Ты также монтируешь видео?",
     faqThreeAnswer:
-      "Да. Я монтирую короткие промо-видео и контент для социальных сетей в DaVinci Resolve.",
+      "Да. Я монтирую промо-видео, reels, анимации логотипов и короткий контент для социальных сетей.",
     faqFourQuestion: "Как со мной связаться?",
     faqFourAnswer:
-      "Можно открыть номер телефона через кнопку Contact Me или отправить email из контактного блока.",
+      "Можно нажать Contact Me, чтобы увидеть номер телефона, или отправить email из контактного блока.",
 
     aboutLabel: "Коротко",
     aboutTitle: "Обо мне:",
@@ -558,15 +557,12 @@ const translations = {
     aboutTextOne:
       "Я junior frontend developer и content creator из Молдовы. Создаю чистые, современные и адаптивные digital-проекты с вниманием к структуре, удобству и визуальной подаче.",
     aboutTextTwo:
-      "Мой фокус — e-commerce страницы, landing page, интерфейсы сайтов и короткий видеоконтент. Мне нравится делать проекты понятными, удобными и визуально сильными.",
+      "Мой фокус — сайты, e-commerce страницы, landing page, короткие видео и бренд-контент. Мне нравится делать проекты понятными, удобными и визуально сильными.",
 
     contactLabel: "Контакт",
     contactTitle: "Есть идея для проекта?<br>Давайте сделаем её понятной.",
     contactText:
-      "Напишите мне, и мы сможем обсудить сайт, landing page, e-commerce идею или видео-проект.",
-
-    videoError:
-      "Видео найдено, но браузер не может его воспроизвести. Экспортируй видео в MP4 H.264 с аудио AAC."
+      "Напишите мне, и мы сможем обсудить сайт, landing page, e-commerce идею или видео-проект."
   },
 
   ro: {
@@ -575,12 +571,12 @@ const translations = {
     navAbout: "Despre mine",
     navContact: "Contact",
 
-    available: "Disponibil pentru proiecte freelance",
+    available: "Disponibil pentru proiecte web și content",
     mainTitle: "Junior Frontend Developer<br>& Content Creator.",
     introTextOne:
-      "Creez site-uri moderne, interfețe clare și conținut vizual pentru branduri.",
+      "Creez site-uri moderne, interfețe clare, video-uri scurte și conținut vizual pentru branduri.",
     introTextTwo:
-      "Combin frontend development, structură de design și editare video pentru proiecte digitale clare și profesionale.",
+      "Combin frontend development, structură UI și editare video pentru proiecte digitale clare, utile și vizual puternice.",
 
     contactBtn: "Contactează-mă →",
     projectsBtn: "Vezi proiectele →",
@@ -593,19 +589,23 @@ const translations = {
     projectsLabel: "Portofoliu",
     projectsTitle: "Proiecte selectate:",
     projectsDescription:
-      "O selecție de proiecte web și content, cu focus pe structură, prezentare și experiență clară pentru utilizator.",
+      "Un portofoliu mixt de site-uri și editări video, cu focus pe structură, prezentare, usability și calitate vizuală.",
 
-    projectTypeOne: "E-commerce",
-    projectTypeTwo: "Site pentru cafenea",
-    projectTypeThree: "Editare video",
+    projectTypeOne: "Site e-commerce",
+    projectTypeTwo: "Site cafenea",
+    projectTypeThree: "Sports Promo",
+    projectTypeFour: "Animație logo",
 
     projectOneText:
-      "Concept e-commerce modern cu carduri de produse, catalog și experiență de coș.",
+      "Concept e-commerce modern cu carduri de produse, catalog, coș și layout responsive.",
     projectTwoText:
       "Concept de site pentru cafenea, cu meniu, carduri de produse și atmosferă caldă de brand.",
     projectThreeTitle: "Boxing Promo Video",
     projectThreeText:
-      "Video sportiv dinamic, editat în DaVinci Resolve pentru prezentare pe social media.",
+      "Video sportiv dinamic, editat pentru ritm, tranziții curate și prezentare pe social media.",
+    projectFourTitle: "Logo Motion Video",
+    projectFourText:
+      "Animație scurtă de logo pentru intro de brand, deschidere video și prezentare vizuală.",
 
     openProject: "Deschide proiectul →",
     watchVideo: "Vezi video →",
@@ -620,7 +620,7 @@ const translations = {
       "Site-uri de prezentare pentru branduri, cafenele, servicii și afaceri mici.",
     serviceThreeTitle: "Editare video",
     serviceThreeText:
-      "Video-uri promo scurte, reels și conținut social media în DaVinci Resolve.",
+      "Video-uri promo scurte, reels, animații de logo și conținut social media în DaVinci Resolve.",
 
     skillsLabel: "Instrumente",
     skillsTitle: "Abilități:",
@@ -628,21 +628,21 @@ const translations = {
       "Structură responsive, spațiere curată și ierarhie vizuală clară.",
     skillThreeTitle: "Conținut",
     skillThreeText:
-      "DaVinci Resolve, video-uri scurte și prezentare vizuală pentru social media.",
+      "DaVinci Resolve, video-uri scurte, logo motion și prezentare vizuală pentru social media.",
 
     faqTitle: "Întrebări și răspunsuri:",
     faqOneQuestion: "Ce proiecte creezi?",
     faqOneAnswer:
-      "Creez site-uri e-commerce, landing page-uri, site-uri de prezentare și interfețe digitale simple.",
+      "Creez site-uri, landing page-uri, interfețe e-commerce, video-uri scurte și conținut vizual pentru social media.",
     faqTwoQuestion: "Ce tehnologii folosești?",
     faqTwoAnswer:
       "Lucrez cu HTML, CSS, JavaScript, Vue, Nuxt, WordPress, GitHub și DaVinci Resolve.",
     faqThreeQuestion: "Editezi și video-uri?",
     faqThreeAnswer:
-      "Da. Editez video-uri promo scurte și conținut pentru social media în DaVinci Resolve.",
+      "Da. Editez video-uri promo, reels, animații de logo și conținut scurt pentru social media.",
     faqFourQuestion: "Cum pot lua legătura cu tine?",
     faqFourAnswer:
-      "Poți deschide numărul de telefon din butonul Contact Me sau poți trimite email din blocul de contact.",
+      "Poți apăsa Contact Me pentru numărul de telefon sau poți trimite email din blocul de contact.",
 
     aboutLabel: "Pe scurt",
     aboutTitle: "Despre mine:",
@@ -650,19 +650,33 @@ const translations = {
     aboutTextOne:
       "Sunt junior frontend developer și content creator din Moldova. Creez proiecte digitale curate, moderne și responsive, cu atenție la structură, utilizare și prezentare vizuală.",
     aboutTextTwo:
-      "Focusul meu este pe pagini e-commerce, landing page-uri, interfețe web și conținut video scurt. Îmi place să construiesc proiecte clare, ușor de folosit și vizual puternice.",
+      "Focusul meu este pe site-uri, pagini e-commerce, landing page-uri, video-uri scurte și conținut de brand. Îmi place să construiesc proiecte clare, ușor de folosit și vizual puternice.",
 
     contactLabel: "Contact",
     contactTitle: "Ai o idee de proiect?<br>Hai să o construim clar.",
     contactText:
-      "Scrie-mi și putem discuta despre site, landing page, idee e-commerce sau proiect video.",
-
-    videoError:
-      "Fișierul video există, dar browserul nu îl poate reda. Exportă video-ul ca MP4 H.264 cu audio AAC."
+      "Scrie-mi și putem discuta despre site, landing page, idee e-commerce sau proiect video."
   }
 };
 
 const text = computed(() => translations[currentLanguage.value]);
+
+const videoProjects = computed(() => [
+  {
+    id: "boxing",
+    src: "/videos/boxing.mp4",
+    tag: text.value.projectTypeThree,
+    title: text.value.projectThreeTitle,
+    description: text.value.projectThreeText
+  },
+  {
+    id: "logo",
+    src: "/videos/logo.mp4",
+    tag: text.value.projectTypeFour,
+    title: text.value.projectFourTitle,
+    description: text.value.projectFourText
+  }
+]);
 
 const faqItems = computed(() => [
   {
@@ -685,10 +699,7 @@ const faqItems = computed(() => [
 
 function setLanguage(language) {
   currentLanguage.value = language;
-
-  if (import.meta.client) {
-    localStorage.setItem("portfolio-language", language);
-  }
+  localStorage.setItem("portfolio-main-language", language);
 }
 
 function scrollToSection(id) {
@@ -706,14 +717,26 @@ function togglePhone(id) {
   openedPhoneId.value = openedPhoneId.value === id ? null : id;
 }
 
-async function openVideo() {
-  videoError.value = false;
-  videoKey.value += 1;
-  isVideoOpen.value = true;
+function playPreview(event) {
+  const video = event.currentTarget;
 
-  if (import.meta.client) {
-    document.body.classList.add("no-scroll");
-  }
+  video.currentTime = 0;
+  video.play().catch(() => {});
+}
+
+function stopPreview(event) {
+  const video = event.currentTarget;
+
+  video.pause();
+  video.currentTime = 0;
+}
+
+async function openVideo(src) {
+  activeVideoSrc.value = src;
+  isVideoOpen.value = true;
+  videoKey.value += 1;
+
+  document.body.classList.add("no-scroll");
 
   await nextTick();
 
@@ -721,12 +744,7 @@ async function openVideo() {
 
   mainVideo.value.currentTime = 0;
   mainVideo.value.load();
-
-  try {
-    await mainVideo.value.play();
-  } catch (error) {
-    console.log("Video play error:", error);
-  }
+  mainVideo.value.play().catch(() => {});
 }
 
 function closeVideo() {
@@ -735,19 +753,9 @@ function closeVideo() {
     mainVideo.value.currentTime = 0;
   }
 
+  activeVideoSrc.value = "";
   isVideoOpen.value = false;
-
-  if (import.meta.client) {
-    document.body.classList.remove("no-scroll");
-  }
-}
-
-function handleVideoError() {
-  videoError.value = true;
-}
-
-function handleVideoLoaded() {
-  videoError.value = false;
+  document.body.classList.remove("no-scroll");
 }
 
 function closeOtherFaqs(event) {
@@ -763,7 +771,7 @@ function closeOtherFaqs(event) {
 }
 
 function tiltCard(event) {
-  if (!import.meta.client || window.innerWidth < 900) return;
+  if (window.innerWidth < 900) return;
 
   const card = event.currentTarget;
   const rect = card.getBoundingClientRect();
@@ -808,23 +816,8 @@ function handleKeydown(event) {
   openedPhoneId.value = null;
 }
 
-function setupPreviewVideo() {
-  if (!previewVideo.value) return;
-
-  previewVideo.value.load();
-
-  previewVideo.value.addEventListener("mouseenter", () => {
-    previewVideo.value.play().catch(() => {});
-  });
-
-  previewVideo.value.addEventListener("mouseleave", () => {
-    previewVideo.value.pause();
-    previewVideo.value.currentTime = 0;
-  });
-}
-
 onMounted(() => {
-  const savedLanguage = localStorage.getItem("portfolio-language");
+  const savedLanguage = localStorage.getItem("portfolio-main-language");
 
   if (savedLanguage && translations[savedLanguage]) {
     currentLanguage.value = savedLanguage;
@@ -836,7 +829,6 @@ onMounted(() => {
   document.addEventListener("keydown", handleKeydown);
 
   handleScroll();
-  setupPreviewVideo();
 });
 
 onBeforeUnmount(() => {
